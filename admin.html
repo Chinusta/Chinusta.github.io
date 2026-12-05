@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>ÇinUsta — Admin panel</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+  :root { --yashil:#15803D; --sariq:#FFD60A; --qora:#111; --fon:#F5F5F2; --oq:#fff; --kul:#4A4A4A; --xira:#8a8a8a; --chegara:#E3E1DA; --qizil:#C62828; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--fon); color:var(--qora); font-size:14px; }
+  header { display:flex; align-items:center; gap:12px; padding:10px 18px; background:var(--oq); border-bottom:1px solid var(--chegara); position:sticky; top:0; z-index:1000; }
+  header img { width:32px; height:32px; border-radius:8px; }
+  header h1 { font-size:18px; margin:0; }
+  header .bosh { flex:1; }
+  .tugma { border:0; border-radius:8px; padding:7px 14px; font-weight:700; cursor:pointer; background:var(--qora); color:var(--sariq); font-size:13px; }
+  .tugma.och { background:var(--oq); color:var(--qora); border:1px solid var(--chegara); }
+  .tugma.qizil { background:var(--qizil); color:#fff; }
+  .tugma.yashil { background:var(--yashil); color:#fff; }
+  main { padding:14px 18px 40px; max-width:1500px; margin:0 auto; }
+  .kartalar { display:grid; grid-template-columns: repeat(auto-fit, minmax(130px,1fr)); gap:8px; margin-bottom:12px; }
+  .karta { background:var(--oq); border:1px solid var(--chegara); border-radius:10px; padding:10px 12px; }
+  .karta b { display:block; font-size:24px; }
+  .karta span { color:var(--kul); font-size:12px; }
+  .karta.yashil b { color:var(--yashil); }
+  .qator { display:grid; grid-template-columns: 1.3fr 1fr; gap:12px; margin-bottom:12px; }
+  @media (max-width: 1000px) { .qator { grid-template-columns: 1fr; } }
+  .blok { background:var(--oq); border:1px solid var(--chegara); border-radius:10px; padding:10px 12px; }
+  .blok h2 { font-size:14px; margin:0 0 8px; }
+  #xarita { height:340px; border-radius:8px; }
+  .grafik { display:flex; align-items:flex-end; gap:3px; height:120px; border-bottom:1px solid var(--chegara); }
+  .grafik div { flex:1; background:var(--yashil); border-radius:3px 3px 0 0; min-height:1px; position:relative; }
+  .grafik div:hover { background:var(--qora); }
+  .belgilar { display:flex; gap:3px; font-size:10px; color:var(--xira); margin-top:2px; }
+  .belgilar span { flex:1; text-align:center; overflow:hidden; }
+  .yorliqlar { display:flex; gap:6px; margin:4px 0 8px; flex-wrap:wrap; align-items:center; }
+  .yorliq { border:1px solid var(--chegara); background:var(--oq); border-radius:16px; padding:5px 12px; cursor:pointer; font-weight:600; font-size:13px; }
+  .yorliq.tanlangan { background:var(--qora); color:var(--sariq); border-color:var(--qora); }
+  input[type=search] { border:1px solid var(--chegara); border-radius:8px; padding:6px 10px; min-width:220px; font-size:13px; }
+  table { width:100%; border-collapse:collapse; background:var(--oq); }
+  th, td { text-align:left; padding:7px 8px; border-bottom:1px solid var(--chegara); vertical-align:top; }
+  th { font-size:12px; color:var(--kul); background:#fafaf7; position:sticky; top:53px; cursor:pointer; user-select:none; }
+  tr.bosiladi:hover td { background:#fbfbf3; cursor:pointer; }
+  .nuqta { display:inline-block; width:10px; height:10px; border-radius:50%; background:var(--chegara); }
+  .nuqta.on { background:var(--yashil); box-shadow:0 0 0 3px #15803d33; }
+  .xira { color:var(--xira); font-size:12px; }
+  .jadval { border:1px solid var(--chegara); border-radius:10px; overflow:auto; max-height:70vh; }
+  #panel { position:fixed; top:0; right:0; width:min(560px, 100%); height:100%; background:var(--oq); border-left:1px solid var(--chegara); box-shadow:-8px 0 30px #0002; z-index:2000; overflow:auto; padding:16px 18px 40px; transform:translateX(105%); transition:transform .2s; }
+  #panel.ochiq { transform:none; }
+  #panel h2 { margin:0 0 6px; font-size:20px; }
+  .malumot { display:grid; grid-template-columns: 140px 1fr; gap:4px 10px; margin:10px 0; }
+  .malumot div:nth-child(odd) { color:var(--kul); }
+  .seans { border:1px solid var(--chegara); border-radius:8px; padding:8px 10px; margin-top:6px; }
+  .seans .bosh { font-weight:700; display:flex; justify-content:space-between; }
+  .ish { font-size:13px; margin-top:2px; }
+  .ish time { color:var(--xira); margin-right:6px; font-variant-numeric: tabular-nums; }
+  #kirish { max-width:420px; margin:80px auto; text-align:center; background:var(--oq); border:1px solid var(--chegara); border-radius:14px; padding:28px; }
+  #kirish code { background:#f1f1ec; padding:2px 6px; border-radius:4px; word-break:break-all; }
+  .bolim { display:none; } .bolim.faol { display:block; }
+  .top li { margin:2px 0; }
+  .yopish { float:right; }
+</style>
+</head>
+<body>
+<header>
+  <img src="belgi.png" alt="" onerror="this.style.display='none'">
+  <h1 class="bosh">ÇinUsta — Admin panel</h1>
+  <span id="soat" class="xira"></span>
+  <span id="kim" class="xira"></span>
+  <button class="tugma och" id="chiqish" style="display:none">Çiqiş</button>
+</header>
+
+<div id="kirish">
+  <h2>Admin panel</h2>
+  <p>Admin Google hisobi bilan kiring.</p>
+  <button class="tugma" id="googleKir">Google bilan kiriş</button>
+  <p id="kirishXabar" class="xira"></p>
+</div>
+
+<main id="asosiy" style="display:none">
+  <div class="kartalar" id="kartalar"></div>
+
+  <div class="yorliqlar">
+    <span class="yorliq tanlangan" data-bolim="foydalanuvchilar">Foydalanuvçilar</span>
+    <span class="yorliq" data-bolim="elonlar">E’lonlar</span>
+  </div>
+
+  <section class="bolim faol" id="b-foydalanuvchilar">
+    <div class="qator">
+      <div class="blok"><h2>Xarita (oxirgi joy; yashil — hozir onlayn)</h2><div id="xarita"></div></div>
+      <div class="blok">
+        <h2>Oxirgi 24 soat: soatlar böyiça faollar</h2>
+        <div class="grafik" id="g24"></div><div class="belgilar" id="g24b"></div>
+        <h2 style="margin-top:14px">Oxirgi 14 kun: kunlik faol foydalanuvçilar</h2>
+        <div class="grafik" id="g14"></div><div class="belgilar" id="g14b"></div>
+        <h2 style="margin-top:14px">Eng köp qilingan işlar (7 kun)</h2>
+        <ol class="top" id="top"></ol>
+      </div>
+    </div>
+
+    <div class="yorliqlar" id="filtr">
+      <span class="yorliq" data-f="onlayn">Onlayn</span>
+      <span class="yorliq tanlangan" data-f="24">Oxirgi 24 soat</span>
+      <span class="yorliq" data-f="7">7 kun</span>
+      <span class="yorliq" data-f="hammasi">Hammasi</span>
+      <input type="search" id="qidir" placeholder="Qidiriş: ism, telefon modeli, joy, iş…">
+      <span class="xira" id="soni"></span>
+    </div>
+    <div class="jadval">
+      <table>
+        <thead><tr>
+          <th data-s="onlayn"></th><th data-s="nom">Ism / telefon</th><th data-s="oxirgi">Oxirgi faollik</th>
+          <th data-s="joy">Joy</th><th data-s="bugun">Bugun ilovada</th><th data-s="jami">Jami</th>
+          <th data-s="kirish">Kirişlar</th><th data-s="versiya">Versiya</th><th>Oxirgi iş</th>
+        </tr></thead>
+        <tbody id="royxat"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="bolim" id="b-elonlar">
+    <div class="yorliqlar">
+      <input type="search" id="qidirElon" placeholder="Qidiriş: sarlavha, hudud, egasi…">
+      <span class="xira" id="elonSoni"></span>
+    </div>
+    <div class="jadval">
+      <table>
+        <thead><tr><th>Vaqt</th><th>Sarlavha</th><th>Hudud</th><th>Holat</th><th>Egasi</th><th>Narx</th><th></th></tr></thead>
+        <tbody id="elonlar"></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<aside id="panel"></aside>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js';
+import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js';
+import { getFirestore, collection, doc, getDoc, getDocs, onSnapshot, query, orderBy, limit, where, setDoc, deleteDoc, serverTimestamp, Timestamp } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
+
+const app = initializeApp({
+  apiKey: 'AIzaSyAlXOYe7h4Ua4fXpifHqLQ26V1TUEFaeHk',
+  authDomain: 'chinusta-d6fab.firebaseapp.com',
+  projectId: 'chinusta-d6fab',
+  storageBucket: 'chinusta-d6fab.firebasestorage.app',
+  messagingSenderId: '82086775934',
+  appId: '1:82086775934:web:fb7f37cebbfaca3d271c2f',
+});
+const auth = getAuth(app);
+const db = getFirestore(app);
+const ONLAYN_MS = 3 * 60 * 1000;
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+const vaqt = (v) => (v && typeof v.toDate === 'function') ? v.toDate() : null;
+const ikki = (n) => String(n).padStart(2, '0');
+const kunKalit = (t) => `${t.getFullYear()}-${ikki(t.getMonth() + 1)}-${ikki(t.getDate())}`;
+
+function soat(t) {
+  if (!t) return '—';
+  const h = new Date();
+  const s = `${ikki(t.getHours())}:${ikki(t.getMinutes())}`;
+  return kunKalit(t) === kunKalit(h) ? s : `${ikki(t.getDate())}.${ikki(t.getMonth() + 1)} ${s}`;
+}
+function qachon(t) {
+  if (!t) return '';
+  const d = (Date.now() - t.getTime()) / 60000;
+  if (d < 1) return 'hozir';
+  if (d < 60) return `${Math.floor(d)} daq. oldin`;
+  if (d < 1440) return `${Math.floor(d / 60)} soat oldin`;
+  return `${Math.floor(d / 1440)} kun oldin`;
+}
+function davom(s) {
+  s = Math.max(0, Math.round(s || 0));
+  if (s < 60) return `${s} son`;
+  const m = Math.floor(s / 60);
+  if (m < 60) return `${m} daq`;
+  return `${Math.floor(m / 60)} soat${m % 60 ? ' ' + (m % 60) + ' daq' : ''}`;
+}
+const onlaynmi = (d) => d.onlayn !== false && vaqt(d.oxirgi) && (Date.now() - vaqt(d.oxirgi).getTime() < ONLAYN_MS);
+const bugungi = (d) => d.kun === kunKalit(new Date()) ? (d.kunSoniya || 0) : 0;
+const nomi = (d) => (d.ism || '').trim() || (d.model || '').trim() || 'Röyxatdan ötmagan';
+function joyi(d) {
+  const j = d.joy;
+  if (d.gps === true && j) return `${j.latitude.toFixed(5)}, ${j.longitude.toFixed(5)}`;
+  if ((d.hudud || '').trim()) return d.hudud;
+  if (j) return `${j.latitude.toFixed(3)}, ${j.longitude.toFixed(3)}`;
+  return 'Joy nomalum';
+}
+const xaritaHavola = (j) => `https://www.google.com/maps/search/?api=1&query=${j.latitude},${j.longitude}`;
+
+// ---- Kiriş ----
+$('googleKir').onclick = async () => {
+  $('kirishXabar').textContent = '';
+  try { await signInWithPopup(auth, new GoogleAuthProvider()); }
+  catch (e) { $('kirishXabar').textContent = 'Kiriş bölmadi: ' + e.code; }
+};
+$('chiqish').onclick = () => signOut(auth);
+
+let obunalar = [];
+onAuthStateChanged(auth, async (u) => {
+  obunalar.forEach((f) => f()); obunalar = [];
+  $('asosiy').style.display = 'none';
+  $('kirish').style.display = 'block';
+  $('chiqish').style.display = u ? '' : 'none';
+  $('kim').textContent = u ? (u.email || '') : '';
+  if (!u) return;
+  let admin = false;
+  try { admin = (await getDoc(doc(db, 'adminlar', u.uid))).exists(); } catch (_) {}
+  if (!admin) {
+    $('kirishXabar').innerHTML = `Bu hisob admin emas.<br>Admin qiliş uçun Firebase konsolida <code>adminlar</code> to‘plamiga şu ID bilan hujjat qöşing:<br><code>${esc(u.uid)}</code>`;
+    return;
+  }
+  $('kirish').style.display = 'none';
+  $('asosiy').style.display = 'block';
+  boshla();
+});
+
+// ---- Ma'lumot ----
+let foyd = [];            // [{id, d}]
+let seanslar = new Map(); // uid -> [seans]
+let filtr = '24', saralash = 'oxirgi', teskari = false, tanlangan = null;
+let xarita, markerlar;
+
+function boshla() {
+  if (!xarita) {
+    xarita = L.map('xarita').setView([41.3, 69.3], 6);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(xarita);
+    markerlar = L.layerGroup().addTo(xarita);
+  }
+  obunalar.push(onSnapshot(query(collection(db, 'faollik'), orderBy('oxirgi', 'desc'), limit(1000)), (s) => {
+    foyd = s.docs.map((h) => ({ id: h.id, d: h.data() }));
+    chiz();
+    seanslarniYukla();
+    if (tanlangan) panelniOch(tanlangan, true);
+  }, (e) => alert('Xato: ' + e.message)));
+  obunalar.push(onSnapshot(query(collection(db, 'elonlar'), orderBy('yaratilgan', 'desc'), limit(500)), (s) => {
+    elonlar = s.docs.map((h) => ({ id: h.id, d: h.data() }));
+    elonlarniChiz();
+  }));
+}
+
+// Oxirgi 7 kunda faol bölganlarning seanslari (grafik va "eng köp işlar" uçun).
+let seansYuklanmoqda = false, oxirgiYuklash = 0;
+async function seanslarniYukla() {
+  if (seansYuklanmoqda || Date.now() - oxirgiYuklash < 60000) return;
+  seansYuklanmoqda = true; oxirgiYuklash = Date.now();
+  const chegara = new Date(Date.now() - 14 * 86400000);
+  const faollar = foyd.filter((f) => vaqt(f.d.oxirgi) && vaqt(f.d.oxirgi) >= chegara);
+  await Promise.all(faollar.map(async (f) => {
+    try {
+      const s = await getDocs(query(collection(db, 'faollik', f.id, 'seanslar'), where('boshi', '>=', Timestamp.fromDate(chegara)), orderBy('boshi', 'desc')));
+      seanslar.set(f.id, s.docs.map((h) => h.data()));
+    } catch (_) {}
+  }));
+  seansYuklanmoqda = false;
+  grafiklar();
+}
+
+function kartalar() {
+  const h = Date.now(), kun = new Date(); kun.setHours(0, 0, 0, 0);
+  const keyin = (ms) => foyd.filter((f) => vaqt(f.d.oxirgi) && vaqt(f.d.oxirgi).getTime() >= ms).length;
+  const k = [
+    ['Hozir onlayn', foyd.filter((f) => onlaynmi(f.d)).length, 'yashil'],
+    ['Bugun', keyin(kun.getTime())],
+    ['24 soat', keyin(h - 86400000)],
+    ['7 kun', keyin(h - 7 * 86400000)],
+    ['Jami', foyd.length],
+    ['Google bilan', foyd.filter((f) => f.d.google).length],
+    ['Profili bor', foyd.filter((f) => f.d.profil).length],
+    ['GPS bilan', foyd.filter((f) => f.d.gps).length],
+    ['Bugun jami vaqt', davom(foyd.reduce((a, f) => a + bugungi(f.d), 0))],
+  ];
+  $('kartalar').innerHTML = k.map(([n, s, c]) => `<div class="karta ${c || ''}"><b>${esc(s)}</b><span>${esc(n)}</span></div>`).join('');
+}
+
+function korinadi(f) {
+  const t = vaqt(f.d.oxirgi), h = Date.now();
+  if (filtr === 'onlayn' && !onlaynmi(f.d)) return false;
+  if (filtr === '24' && !(onlaynmi(f.d) || (t && h - t.getTime() < 86400000))) return false;
+  if (filtr === '7' && !(t && h - t.getTime() < 7 * 86400000)) return false;
+  const q = $('qidir').value.trim().toLowerCase();
+  if (q) {
+    const matn = [nomi(f.d), f.d.model, joyi(f.d), f.d.hudud, f.d.oxirgiIsh, f.id].join(' ').toLowerCase();
+    if (!matn.includes(q)) return false;
+  }
+  return true;
+}
+
+function qiymat(f, s) {
+  switch (s) {
+    case 'onlayn': return onlaynmi(f.d) ? 1 : 0;
+    case 'nom': return nomi(f.d).toLowerCase();
+    case 'joy': return joyi(f.d);
+    case 'bugun': return bugungi(f.d);
+    case 'jami': return f.d.jamiSoniya || 0;
+    case 'kirish': return f.d.kirishlar || 0;
+    case 'versiya': return f.d.versiya || '';
+    default: return vaqt(f.d.oxirgi)?.getTime() || 0;
+  }
+}
+
+function chiz() {
+  kartalar();
+  let r = foyd.filter(korinadi);
+  r.sort((a, b) => {
+    const x = qiymat(a, saralash), y = qiymat(b, saralash);
+    const n = x < y ? -1 : x > y ? 1 : 0;
+    return (saralash === 'nom' || saralash === 'joy' || saralash === 'versiya') !== teskari ? n : -n;
+  });
+  // Onlaynlar doim tepada.
+  r = [...r.filter((f) => onlaynmi(f.d)), ...r.filter((f) => !onlaynmi(f.d))];
+  $('soni').textContent = `${r.length} ta`;
+  $('royxat').innerHTML = r.map((f) => {
+    const d = f.d, on = onlaynmi(d), t = vaqt(d.oxirgi);
+    const model = (d.ism || '').trim() && d.model ? `<div class="xira">${esc(d.model)}</div>` : '';
+    return `<tr class="bosiladi" data-id="${esc(f.id)}">
+      <td><span class="nuqta ${on ? 'on' : ''}"></span></td>
+      <td><b>${esc(nomi(d))}</b>${d.google ? ' <span title="Google">✔</span>' : ''}${model}</td>
+      <td>${on ? '<b style="color:var(--yashil)">Onlayn</b>' : esc(soat(t))}<div class="xira">${esc(qachon(t))}</div></td>
+      <td>${esc(joyi(d))}${d.gps ? ' <span class="xira">GPS</span>' : ''}</td>
+      <td>${esc(davom(bugungi(d)))}</td>
+      <td>${esc(davom(d.jamiSoniya))}</td>
+      <td>${esc(d.kirishlar || 0)}</td>
+      <td>${esc(d.versiya || '')}</td>
+      <td class="xira">${esc(d.oxirgiIsh || '')}</td>
+    </tr>`;
+  }).join('') || '<tr><td colspan="9" class="xira">Heç kim yöq</td></tr>';
+  document.querySelectorAll('#royxat tr[data-id]').forEach((tr) => tr.onclick = () => panelniOch(tr.dataset.id));
+
+  markerlar.clearLayers();
+  const nuqtalar = [];
+  for (const f of foyd.filter(korinadi)) {
+    const j = f.d.joy; if (!j) continue;
+    const on = onlaynmi(f.d);
+    const m = L.circleMarker([j.latitude, j.longitude], { radius: on ? 9 : 6, color: on ? '#15803D' : '#555', fillColor: on ? '#15803D' : '#FFD60A', fillOpacity: 0.85, weight: 2 });
+    m.bindTooltip(`${esc(nomi(f.d))} — ${on ? 'onlayn' : esc(soat(vaqt(f.d.oxirgi)))}`);
+    m.on('click', () => panelniOch(f.id));
+    m.addTo(markerlar); nuqtalar.push([j.latitude, j.longitude]);
+  }
+  if (nuqtalar.length && !chiz.markazlandi) { xarita.fitBounds(nuqtalar, { maxZoom: 12, padding: [30, 30] }); chiz.markazlandi = true; }
+}
+
+function ustunlar(el, belgiEl, qiymatlar, belgilar, nom) {
+  const max = Math.max(1, ...qiymatlar);
+  el.innerHTML = qiymatlar.map((v, i) => `<div style="height:${(v / max) * 100}%" title="${esc(belgilar[i])}: ${v} ${nom}"></div>`).join('');
+  belgiEl.innerHTML = belgilar.map((b, i) => `<span>${i % 2 === 0 ? esc(b) : ''}</span>`).join('');
+}
+
+function grafiklar() {
+  const h = new Date();
+  // 24 soat: har soatda nečta odam faol bölgan (seans şu soatga tegsa).
+  const soatlar = [], belgi24 = [];
+  for (let i = 23; i >= 0; i--) {
+    const b = new Date(h); b.setMinutes(0, 0, 0); b.setHours(b.getHours() - i);
+    soatlar.push(b); belgi24.push(ikki(b.getHours()));
+  }
+  const s24 = soatlar.map((b) => {
+    const e = b.getTime() + 3600000; let n = 0;
+    for (const [, r] of seanslar) if (r.some((s) => { const x = vaqt(s.boshi), y = vaqt(s.oxiri) || x; return x && x.getTime() < e && y.getTime() >= b.getTime(); })) n++;
+    return n;
+  });
+  ustunlar($('g24'), $('g24b'), s24, belgi24, 'kişi');
+  // 14 kun: kunlik faol odamlar.
+  const kunlar = [], belgi14 = [];
+  for (let i = 13; i >= 0; i--) { const k = new Date(h); k.setDate(k.getDate() - i); kunlar.push(kunKalit(k)); belgi14.push(`${ikki(k.getDate())}.${ikki(k.getMonth() + 1)}`); }
+  const s14 = kunlar.map((k) => { let n = 0; for (const [, r] of seanslar) if (r.some((s) => vaqt(s.boshi) && kunKalit(vaqt(s.boshi)) === k)) n++; return n; });
+  ustunlar($('g14'), $('g14b'), s14, belgi14, 'kişi');
+  // Eng köp işlar (7 kun), "E'lon berdi: ..." → "E'lon berdi".
+  const sana = new Map(), chegara = Date.now() - 7 * 86400000;
+  for (const [, r] of seanslar) for (const s of r) for (const i of (s.ishlar || [])) {
+    if (!vaqt(i.v) || vaqt(i.v).getTime() < chegara) continue;
+    const k = String(i.t || '').split(':')[0]; sana.set(k, (sana.get(k) || 0) + 1);
+  }
+  $('top').innerHTML = [...sana.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k, n]) => `<li>${esc(k)} — <b>${n}</b></li>`).join('') || '<li class="xira">Hali yöq</li>';
+}
+
+// ---- Bitta foydalanuvçi paneli ----
+async function panelniOch(id, yangilash) {
+  tanlangan = id;
+  const f = foyd.find((x) => x.id === id); if (!f) return;
+  const d = f.d, on = onlaynmi(d), j = d.joy;
+  const p = $('panel');
+  const blok = (await getDoc(doc(db, 'taqiqlar', id)).catch(() => null))?.exists() || false;
+  const qatorlar = [
+    ['Oxirgi faollik', on ? 'Onlayn (hozir ilovada)' : `${soat(vaqt(d.oxirgi))} (${qachon(vaqt(d.oxirgi))})`],
+    ['Bugun ilovada', davom(bugungi(d))],
+    ['Jami ilovada', davom(d.jamiSoniya)],
+    ['Kirişlar', d.kirishlar || 0],
+    ['Birinçi kiriş', soat(vaqt(d.birinchi))],
+    ['Joy', joyi(d) + (d.gps ? ' (GPS)' : '')],
+    ['Hudud', d.hudud || '—'],
+    ['Telefon', `${d.model || '—'} (Android ${d.android || '?'})`],
+    ['Versiya', d.versiya || '—'],
+    ['Google', d.google ? 'ha' : 'yöq'],
+    ['UID', id],
+  ];
+  p.innerHTML = `<button class="tugma och yopish" id="pYop">✕</button>
+    <h2>${esc(nomi(d))}</h2>
+    <div class="malumot">${qatorlar.map(([a, b]) => `<div>${esc(a)}</div><div><b>${esc(b)}</b></div>`).join('')}</div>
+    <div style="display:flex; gap:8px; flex-wrap:wrap">
+      ${j ? `<a class="tugma och" target="_blank" rel="noopener" href="${xaritaHavola(j)}">Xaritada oçiş</a>` : ''}
+      <button class="tugma ${blok ? 'yashil' : 'qizil'}" id="pBlok">${blok ? 'Blokdan çiqariş' : 'Bloklaş'}</button>
+    </div>
+    <h3 style="margin:18px 0 4px">Kirişlar va işlar (7 kun)</h3>
+    <div id="pSeans" class="xira">Yuklanmoqda…</div>`;
+  p.classList.add('ochiq');
+  $('pYop').onclick = () => { p.classList.remove('ochiq'); tanlangan = null; };
+  $('pBlok').onclick = async () => {
+    if (!blok && !confirm(`${nomi(d)} bloklansinmi? E'lon bera olmaydi va iş ola olmaydi.`)) return;
+    try { blok ? await deleteDoc(doc(db, 'taqiqlar', id)) : await setDoc(doc(db, 'taqiqlar', id), { vaqt: serverTimestamp() }); panelniOch(id); }
+    catch (e) { alert('Bajarilmadi: ' + e.message); }
+  };
+  try {
+    const chegara = Timestamp.fromDate(new Date(Date.now() - 7 * 86400000));
+    const s = await getDocs(query(collection(db, 'faollik', id, 'seanslar'), where('boshi', '>=', chegara), orderBy('boshi', 'desc')));
+    if (tanlangan !== id) return;
+    $('pSeans').classList.remove('xira');
+    $('pSeans').innerHTML = s.docs.map((h) => {
+      const x = h.data(), ishlar = x.ishlar || [];
+      return `<div class="seans"><div class="bosh"><span>${esc(soat(vaqt(x.boshi)))} – ${esc(soat(vaqt(x.oxiri)))} · ${esc(davom(x.soniya))}</span>
+        ${x.joy ? `<a target="_blank" rel="noopener" href="${xaritaHavola(x.joy)}">joy</a>` : ''}</div>
+        ${ishlar.length ? ishlar.map((i) => `<div class="ish"><time>${esc(soat(vaqt(i.v)))}</time>${esc(i.t)}</div>`).join('') : '<div class="xira">Iş qayd etilmagan</div>'}</div>`;
+    }).join('') || '<div class="xira">7 kunda kiriş yöq</div>';
+  } catch (e) { $('pSeans').textContent = 'Xato: ' + e.message; }
+}
+
+// ---- E'lonlar ----
+let elonlar = [];
+const holatlar = { ochiq: 'Usta kutilmoqda', olingan: 'Olingan', bekor: 'Bekor qilingan' };
+function elonlarniChiz() {
+  const q = $('qidirElon').value.trim().toLowerCase();
+  const r = elonlar.filter((e) => !q || [e.d.sarlavha, e.d.hudud, e.d.viloyat, e.d.egasiIsm, e.d.soha].join(' ').toLowerCase().includes(q));
+  $('elonSoni').textContent = `${r.length} ta`;
+  $('elonlar').innerHTML = r.map((e) => {
+    const d = e.d;
+    return `<tr><td>${esc(soat(vaqt(d.yaratilgan)))}<div class="xira">${esc(qachon(vaqt(d.yaratilgan)))}</div></td>
+      <td><b>${esc(d.sarlavha)}</b><div class="xira">${esc(d.soha || '')}</div></td>
+      <td>${esc(d.viloyat || '')}<div class="xira">${esc(d.hudud || '')}</div></td>
+      <td>${esc(holatlar[d.holat] || d.holat || '')}</td>
+      <td>${esc(d.egasiIsm || '')}</td>
+      <td>${d.platformaBahosi ? esc(Number(d.platformaBahosi).toLocaleString('uz')) + ' söm' : ''}</td>
+      <td><button class="tugma qizil" data-och="${esc(e.id)}">Öçiriş</button></td></tr>`;
+  }).join('') || '<tr><td colspan="7" class="xira">Yöq</td></tr>';
+  document.querySelectorAll('[data-och]').forEach((b) => b.onclick = async () => {
+    const e = elonlar.find((x) => x.id === b.dataset.och);
+    if (!confirm(`"${e?.d.sarlavha}" butunlay öçirilsinmi?`)) return;
+    try {
+      await deleteDoc(doc(db, 'elonlar', b.dataset.och, 'maxfiy', 'manzil')).catch(() => {});
+      await deleteDoc(doc(db, 'elonlar', b.dataset.och));
+    } catch (x) { alert('Bajarilmadi: ' + x.message); }
+  });
+}
+
+// ---- Boşqaruv ----
+document.querySelectorAll('[data-bolim]').forEach((y) => y.onclick = () => {
+  document.querySelectorAll('[data-bolim]').forEach((z) => z.classList.toggle('tanlangan', z === y));
+  document.querySelectorAll('.bolim').forEach((b) => b.classList.toggle('faol', b.id === 'b-' + y.dataset.bolim));
+  if (xarita) setTimeout(() => xarita.invalidateSize(), 50);
+});
+document.querySelectorAll('#filtr [data-f]').forEach((y) => y.onclick = () => {
+  filtr = y.dataset.f;
+  document.querySelectorAll('#filtr [data-f]').forEach((z) => z.classList.toggle('tanlangan', z === y));
+  chiz();
+});
+document.querySelectorAll('th[data-s]').forEach((th) => th.onclick = () => {
+  if (saralash === th.dataset.s) teskari = !teskari; else { saralash = th.dataset.s; teskari = false; }
+  chiz();
+});
+$('qidir').oninput = () => chiz();
+$('qidirElon').oninput = () => elonlarniChiz();
+// Onlayn holati vaqt ötişi bilan özgaradi.
+setInterval(() => { $('soat').textContent = new Date().toLocaleTimeString('uz'); if (foyd.length) chiz(); }, 30000);
+$('soat').textContent = new Date().toLocaleTimeString('uz');
+</script>
+</body>
+</html>
