@@ -187,7 +187,7 @@ function joyi(d) {
   if (d.gps === true && j) return `${j.latitude.toFixed(5)}, ${j.longitude.toFixed(5)}`;
   if ((d.hudud || '').trim()) return d.hudud;
   if (j) return `${j.latitude.toFixed(3)}, ${j.longitude.toFixed(3)}`;
-  return 'Joy nomalum';
+  return '';
 }
 const xaritaHavola = (j) => `https://www.google.com/maps/search/?api=1&query=${j.latitude},${j.longitude}`;
 
@@ -390,7 +390,7 @@ async function panelniOch(id, yangilash) {
     ['Jami ilovada', davom(d.jamiSoniya)],
     ['Kirişlar', d.kirishlar || 0],
     ['Birinçi kiriş', soat(vaqt(d.birinchi))],
-    ['Joy', joyi(d) + (d.gps ? ' (GPS)' : '')],
+    ['Joy', joyi(d) ? joyi(d) + (d.gps ? ' (GPS)' : '') : '—'],
     ['Hudud', d.hudud || '—'],
     ['Telefon', `${d.model || '—'} (Android ${d.android || '?'})`],
     ['Versiya', d.versiya || '—'],
