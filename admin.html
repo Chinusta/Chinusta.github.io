@@ -28,10 +28,13 @@
   @media (max-width: 1000px) { .qator { grid-template-columns: 1fr; } }
   .blok { background:var(--oq); border:1px solid var(--chegara); border-radius:10px; padding:10px 12px; }
   .blok h2 { font-size:14px; margin:0 0 8px; }
-  #xarita { height:340px; border-radius:8px; }
+  #xarita { height:340px; border-radius:8px; isolation:isolate; }
   .grafik { display:flex; align-items:flex-end; gap:3px; height:120px; border-bottom:1px solid var(--chegara); }
   .grafik div { flex:1; background:var(--yashil); border-radius:3px 3px 0 0; min-height:1px; position:relative; }
   .grafik div:hover { background:var(--qora); }
+  .yol { display:grid; grid-template-columns:150px 1fr 34px; gap:8px; align-items:center; font-size:13px; margin:5px 0; }
+  .yol i { display:block; height:14px; background:var(--yashil); border-radius:4px; min-width:2px; }
+  .yol b { text-align:right; }
   .belgilar { display:flex; gap:3px; font-size:10px; color:var(--xira); margin-top:2px; }
   .belgilar span { flex:1; text-align:center; overflow:hidden; }
   .yorliqlar { display:flex; gap:6px; margin:4px 0 8px; flex-wrap:wrap; align-items:center; }
@@ -94,6 +97,9 @@
         <div class="grafik" id="g24"></div><div class="belgilar" id="g24b"></div>
         <h2 style="margin-top:14px">Oxirgi 14 kun: kunlik faol foydalanuvçilar</h2>
         <div class="grafik" id="g14"></div><div class="belgilar" id="g14b"></div>
+        <h2 style="margin-top:14px">Sotuv yöli (7 kun, neça kişi)</h2>
+        <div id="sotuv"></div>
+        <div class="xira" id="sotuvIzoh"></div>
         <h2 style="margin-top:14px">Eng köp qilingan işlar (7 kun)</h2>
         <ol class="top" id="top"></ol>
       </div>
@@ -257,6 +263,7 @@ async function seanslarniYukla() {
   }));
   seansYuklanmoqda = false;
   grafiklar();
+  sotuvYoli();
 }
 
 function kartalar() {
@@ -375,6 +382,31 @@ function grafiklar() {
     const k = String(i.t || '').split(':')[0]; sana.set(k, (sana.get(k) || 0) + 1);
   }
   $('top').innerHTML = [...sana.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k, n]) => `<li>${esc(k)} — <b>${n}</b></li>`).join('') || '<li class="xira">Hali yöq</li>';
+}
+
+// Sotuv yöli: har bosqiçga yetgan ODAMLAR soni (bosişlar emas). Sözlar lib/faollik.dart bilan bir xil.
+// Egasining hisobi va emulyator sanalmaydi. Kurs qadamlari faqat 1.1 dan keyingi versiyada yoziladi.
+const bosqichlar = [
+  ["Ilovani oçdi", () => true],
+  ["Akademiyaga kirdi", (t) => /^(Bölim|Раздел): (Akademiya|Академия)$/.test(t) || t.startsWith('Kurs oçdi')],
+  ["Kursni oçdi", (t) => t.startsWith('Kurs oçdi')],
+  ["Kurs darsini oçdi", (t) => t.startsWith('Kurs darsi')],
+  ["Qulfli darsni bosdi", (t) => t.startsWith('Qulfli dars')],
+  ["Telegram bosdi", (t) => t.startsWith('Telegram bosdi')],
+];
+function sotuvYoli() {
+  const chegara = Date.now() - 7 * 86400000, men = auth.currentUser;
+  const odam = foyd.filter((f) => f.id !== men?.uid && !(men?.email && f.d.email === men.email.toLowerCase()) && !/sdk_gphone/.test(f.d.model || ""));
+  const sonlar = bosqichlar.map(() => 0);
+  for (const f of odam) {
+    const s7 = (seanslar.get(f.id) || []).filter((s) => vaqt(s.boshi) && vaqt(s.boshi).getTime() >= chegara);
+    if (!s7.length) continue;
+    const matnlar = s7.flatMap((s) => (s.ishlar || []).map((i) => String(i.t || "")));
+    bosqichlar.forEach(([, bor], n) => { if (n === 0 || matnlar.some(bor)) sonlar[n]++; });
+  }
+  const max = Math.max(1, sonlar[0]);
+  $("sotuv").innerHTML = bosqichlar.map(([nom], n) => `<div class="yol"><span>${esc(nom)}</span><i style="width:${(sonlar[n] / max) * 100}%"></i><b>${sonlar[n]}</b></div>`).join("");
+  $("sotuvIzoh").textContent = "Kurs, dars va Telegram qadamlari ilovaning keyingi versiyasidan boşlab yoziladi.";
 }
 
 // ---- Bitta foydalanuvçi paneli ----
