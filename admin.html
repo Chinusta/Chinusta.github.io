@@ -107,6 +107,7 @@
 
     <div class="yorliqlar" id="filtr">
       <span class="yorliq" data-f="onlayn">Onlayn</span>
+      <span class="yorliq" data-f="yangi">Bugun yangi</span>
       <span class="yorliq tanlangan" data-f="24">Oxirgi 24 soat</span>
       <span class="yorliq" data-f="7">7 kun</span>
       <span class="yorliq" data-f="hammasi">Hammasi</span>
@@ -269,9 +270,15 @@ async function seanslarniYukla() {
 function kartalar() {
   const h = Date.now(), kun = new Date(); kun.setHours(0, 0, 0, 0);
   const keyin = (ms) => foyd.filter((f) => vaqt(f.d.oxirgi) && vaqt(f.d.oxirgi).getTime() >= ms).length;
+  // Birinçi marta kirganlar: [dan, gacha) kunlar, bugundan orqaga.
+  const kunOldin = (n) => { const d = new Date(kun); d.setDate(d.getDate() - n); return d.getTime(); };
+  const yangi = (dan, gacha = Infinity) => foyd.filter((f) => { const t = vaqt(f.d.birinchi)?.getTime(); return t >= dan && t < gacha; }).length;
   const k = [
     ['Hozir onlayn', foyd.filter((f) => onlaynmi(f.d)).length, 'yashil'],
     ['Bugun', keyin(kun.getTime())],
+    ['Bugun yangi', yangi(kunOldin(0)), 'yashil'],
+    ['Keça yangi', yangi(kunOldin(1), kunOldin(0))],
+    ['7 kunda yangi', yangi(kunOldin(6))],
     ['24 soat', keyin(h - 86400000)],
     ['7 kun', keyin(h - 7 * 86400000)],
     ['Jami', foyd.length],
@@ -286,6 +293,7 @@ function kartalar() {
 function korinadi(f) {
   const t = vaqt(f.d.oxirgi), h = Date.now();
   if (filtr === 'onlayn' && !onlaynmi(f.d)) return false;
+  if (filtr === 'yangi' && !(vaqt(f.d.birinchi) >= new Date().setHours(0, 0, 0, 0))) return false;
   if (filtr === '24' && !(onlaynmi(f.d) || (t && h - t.getTime() < 86400000))) return false;
   if (filtr === '7' && !(t && h - t.getTime() < 7 * 86400000)) return false;
   const q = $('qidir').value.trim().toLowerCase();
